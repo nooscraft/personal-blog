@@ -190,6 +190,4 @@ Where I would use it now: internal tools I can throw away, and effect system exp
 
 Will issue 917 be fixed by refusing the call or by changing evaluation? That says how the team thinks about inference. Will signatures get a way to pin what a `mut` parameter may change, before a package ecosystem depends on not having it?
 
-My guess: even if Blood does not last, effects in the signature is an idea other languages could borrow.
-
-I kept the failing test in a folder and will run it on the next release. Let's see how it goes.
+Whether or not Blood sticks around, effects in the signature feels too useful to stay put, and I expect it to turn up elsewhere. Part of me hopes it makes it, if only for the name.
