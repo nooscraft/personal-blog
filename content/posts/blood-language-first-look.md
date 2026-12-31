@@ -8,7 +8,11 @@ tags = ["blood", "programming-languages", "compilers", "ai-agents"]
 categories = ["Programming"]
 +++
 
-I added one line to the body of a function in Blood, left its signature alone, and a caller stopped compiling. Here is the program.
+[Blood](https://blood-lang.org) is a general-purpose language from the team behind OpenCode, the open source coding agent. It went public on 2026-12-22 and compiles to native code and WebAssembly.
+
+The homepage calls it "a stupidly fast language for building anything". I have not tested that. Two ideas interest me more. First, the compiler checks ownership at compile time, working out what each function borrows and changes, so nobody writes lifetimes. Second, signatures must name the outside services a function uses, like the file system or the clock.
+
+The first idea is easiest to see when it surprises you. I added one line to the body of a function, left its signature alone, and a caller stopped compiling. The program is a tiny game. I ran it on my Mac on 2026-12-31 with Blood 0.0.28.
 
 ```rust
 namespace body
@@ -28,7 +32,7 @@ test "keep a view across the call" {
 }
 ```
 
-`advance` takes `mut g: Game` and bumps the score. My added line renames the player once the score passes 99. The test holds a view of `g.name` across the call. Without that line it checks and the test passes. With it, the output looks like this.
+`advance` takes `mut g: Game` and bumps the score. My added line renames the player once the score passes 99. The test holds a view of `g.name` across the call. Without my line, the test passes. With it, the compiler refuses. The refusal, named `live_view`, points at the caller, not the line I added:
 
 ```text
 $ blood check
@@ -43,9 +47,7 @@ $ blood check
 error: 1 definition(s) refused
 ```
 
-The refusal, `live_view`, points at the caller. The [ownership spec](https://github.com/anomalyco/blood/blob/v0.0.28/docs/features/ownership-spec.md) is explicit: "an edit to a body can make a caller fail, and the caller is rechecked in the same run".
-
-[Blood](https://blood-lang.org) is a compiled language without a garbage collector, from the team behind OpenCode, first released on 2026-12-22. Everything ran on my Mac on 2026-12-31 with Blood 0.0.28. I tried it for the ideas, and that error shows the most interesting one.
+This is by design. The [ownership spec](https://github.com/anomalyco/blood/blob/v0.0.28/docs/features/ownership-spec.md) says "an edit to a body can make a caller fail, and the caller is rechecked in the same run". That sounds fragile until you watch the compiler reduce each body to what it borrows and what it changes, then check callers against that summary.
 
 ## Borrow checking without lifetimes
 
