@@ -163,20 +163,18 @@ Unproven: [a Hacker News reader asked](https://news.ycombinator.com/item?id=5101
 
 ## A 30 second film, for fun
 
-I wanted Blood to do something other than tests, so there is a film, called Cipherfall. A beetle made of falling numbers faces a heron with a lantern. The light breaks the beetle apart, then one small beetle walks off behind the heron. It fits a post about a checker. Here it is.
+I wanted Blood to do something other than tests, so I made a film called Cipherfall. Numbers drift down the screen and slow almost to a stop. They decode into "I know Kung Fu." Then the letters drop and the numbers fall again. The line is a nod to The Matrix, but the look is the film's own.
 
-<video controls playsinline preload="none" width="1280" height="720" poster="/images/cipherfall-poster.jpg" style="width: 100%; height: auto;" aria-label="Cipherfall, a 30 second film: a red beetle and a heron with a lantern, both made of falling numerals, face each other.">
+<video controls playsinline preload="none" width="1280" height="720" poster="/images/cipherfall-poster.jpg" style="width: 100%; height: auto;" aria-label="Cipherfall, a 30 second film: red numerals fall, freeze, and decode into the line I know Kung Fu.">
   <source src="/videos/cipherfall.mp4" type="video/mp4">
   <a href="https://github.com/nooscraft/cipherfall">Watch Cipherfall on GitHub</a>
 </video>
 
-It runs on [Bloodshot](https://github.com/anomalyco/bloodshot): a film is a pure function from time to a frame. Both animals are signed distance fields sampled on a grid of [Cistercian numerals](https://en.wikipedia.org/wiki/Cistercian_numerals), inside one Metal shader. There are 1,800 frames, and the sound is synthesized in the same file.
+The film runs on [Bloodshot](https://github.com/anomalyco/bloodshot), where a film is a pure function from time to a frame. The falling symbols are [Cistercian numerals](https://en.wikipedia.org/wiki/Cistercian_numerals), drawn by one Metal shader. There are 1,800 frames, and the sound is synthesized in the same file. I handed the idea to Claude Code, and it wrote all of the Blood, about 300 lines.
 
-I asked Claude Code for a standoff inside falling code. It came up with the animals and wrote all of the Blood, a bit over 400 lines.
+The useful part was what went wrong. An early build compiled without complaint, but an opaque background panel sat over the numbers and made them almost invisible. Only looking at still frames caught that. Bloodshot's frame checker flagged a different mistake, listing 2,908 findings, nearly all because the glowing text was drawn twice. It lists zero now.
 
-The useful part: the compiler and Bloodshot's frame checker both passed a draft where the beetle looked like a tapir. Only looking at still frames caught that.
-
-Bloodshot pins its own compiler, 0.0.23, not the version used above. [Source and build steps](https://github.com/nooscraft/cipherfall) are public.
+Bloodshot pins its own compiler, 0.0.23, which is not the version used in the rest of this post. The [source and build steps](https://github.com/nooscraft/cipherfall) are on GitHub.
 
 ## Would I run it in production?
 
