@@ -1,176 +1,195 @@
 +++
-title = "Blood said ok, Rust said no"
+title = "Blood infers your borrows, and your callers can feel it"
 date = 2026-12-31
-description = "A beginner-friendly look at Blood, the new language from the OpenCode team: how it compares with Rust, what I liked, where AI agents fit in, and whether it is ready for production."
+description = "Notes on Blood 0.0.28: borrow checking without lifetimes, effects in the signature, an open miscompile, and what I think all this means for coding agents."
 draft = false
 [taxonomies]
-tags = ["blood", "rust", "programming-languages", "ai-agents"]
+tags = ["blood", "programming-languages", "compilers", "ai-agents"]
 categories = ["Programming"]
 +++
 
-I gave the same tiny shopping cart program to two languages. Rust refused to build it. Blood said ok, ran it, and printed the wrong answer.
-
-I tried all of this on my Mac on 2026-12-31, with Blood 0.0.28 and Rust 1.100.0. Here is the Blood program:
+I added one line to the body of a function in Blood, left its signature alone, and a caller stopped compiling. Here is the program.
 
 ```rust
-fn add_apple(mut cart: Vec<str>) -> u64 {
-    cart.push("apple")
-    cart.len()
+namespace body
+
+pub struct Game { name: str, score: u64 }
+
+pub fn advance(mut g: Game) {
+    g.score += 1
+    if g.score > 99 { g.name = "champion" }
 }
 
-fn receipt(before: Vec<str>, after: u64) -> str {
-    "before: ${before.len()}, after: $after\n"
-}
-
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    let cart: Vec<str> = []
-    std.sys.Stdio.write_out(receipt(cart, add_apple(mut cart)))?
+test "keep a view across the call" {
+    let g = Game { name: "ada", score: 1 }
+    let who: view str = g.name
+    advance(mut g)
+    assert who == "ada"
 }
 ```
 
-You do not have to understand every line of it. The cart starts empty. On one line, the program hands that empty cart to a receipt and drops an apple into it. The receipt should show how many things were in the cart before and after. I expected before 0 and after 1. Or I expected a refusal, because one part still reads the cart while another changes it.
-
-Here is what Blood printed:
+`advance` takes `mut g: Game` and bumps the score. My added line renames the player once the score passes 99. The test holds a view of `g.name` across the call. Without that line it checks and the test passes. With it, the output looks like this.
 
 ```text
 $ blood check
-ok: check
-$ blood run
-before: 1, after: 1
+[access] rejected live_view: cannot mutate or move `g` while view `who` borrows it (borrowed at expr 5) — finish using `who` first or `.clone()` it (body:body.keep a view across the call) at main.blood:13:5 (expr 8)
+  --> main.blood:13:5
+   |
+13 |     advance(mut g)
+ at main.blood:12:25 (expr 5): `who` borrows `g` here
+  --> main.blood:12:25
+   |
+12 |     let who: view str = g.name
+error: 1 definition(s) refused
 ```
 
-The check says ok, and the receipt claims 1 thing was in the cart before anything was added.
+The refusal, `live_view`, points at the caller. The [ownership spec](https://github.com/anomalyco/blood/blob/v0.0.28/docs/features/ownership-spec.md) is explicit: "an edit to a body can make a caller fail, and the caller is rechecked in the same run".
 
-Rust 1.100.0 stopped the same program written in Rust, with this message: "cannot borrow `cart` as mutable because it is also borrowed as immutable". In plain words, someone is still looking at the cart, so you cannot change it right now.
+[Blood](https://blood-lang.org) is a compiled language without a garbage collector, from the team behind OpenCode, first released on 2026-12-22. Everything ran on my Mac on 2026-12-31 with Blood 0.0.28. I tried it for the ideas, and that error shows the most interesting one.
 
-This was not my discovery. It was reported on 2026-12-23 and [is still open](https://github.com/anomalyco/blood/issues/917). Kit Langton from the Blood team answered there and called it "a serious aliasing and argument-evaluation bug". A draft fix exists.
+## Borrow checking without lifetimes
 
-Anyhow, one bug is not the whole story, and there are things I liked in Blood.
+The rule is one writer or many readers, with no lifetime syntax. Per function, the checker computes a summary: which places the result can point into, and which places the body can change. Callers are checked against that summary, not just the signature.
 
-## First, what is Blood?
-
-Blood is a programming language, and its home is [blood-lang.org](https://blood-lang.org). You write text, and a tool called a compiler turns it into a program your computer can run, or one that runs in a web browser.
-
-It comes from Anomaly, the team behind OpenCode, an open source AI coding agent. The first public release was on 2026-12-22, so it is about nine days old for the rest of us. It already has more than 27,000 stars on GitHub. Stars are a bit like bookmarks or likes for a project.
-
-The homepage slogan is "a stupidly fast language for building anything". It also claims that a Blood search tool is 2.37x faster than ripgrep, a popular search tool written in Rust. [Developers Digest](https://www.developersdigest.tech/blog/blood-programming-language-benchmarks-review-2026) reran that test with a newer ripgrep and got 1.9x, still quick. I have not run speed tests myself.
-
-## How it compares with Rust
-
-Programs keep things in memory, and somebody has to clean up. Many languages, like Python, clean up while the program runs; that cleaner is called a garbage collector. Rust and Blood have none; their compiler checks who owns each piece of data before the program ever runs.
-
-Think of a library book. One person owns it, many can read it at once, but nobody may scribble in it while others read. The cart bug is somebody scribbling while the receipt was reading.
-
-Sometimes Rust wants small labels saying how long a borrowed thing stays valid, called lifetimes, written like `'a`. Many beginners find them hard to read.
-
-Here is a Rust function that returns the longer of two words:
+A `mut` call conflicts only with the places the callee really changes. Before my edit, holding `g.name` across `advance` was fine: only `g.score` changed. Here is a second example.
 
 ```rust
-fn longer<'a>(x: &'a str, y: &'a str) -> &'a str {
-    if x.len() >= y.len() { x } else { y }
+pub fn first_or_insert(mut names: Vec<str>) -> view str {
+    if names.len() > 0 { return names[0] }
+    names.push("default")
+    names[0]
 }
 ```
 
-Without them, Rust stops with "missing lifetime specifier". Here is the same function in Blood:
+It returns a view from one branch and pushes to the same vector in the other. The same shape in Rust 1.100.0 is refused with E0502.
+
+The function body becomes part of the contract. A library author can break callers with a patch that touches no signature.
+
+A returned view can name its sources with `from { a }`, and I checked that a body returning something else is refused. I found no equivalent in the docs for pinning what a `mut` parameter may change.
+
+Inside one repository I like this trade. Across package boundaries, less so.
+
+## Effects live in the signature
+
+Functions declare host access with `needs` and typed failures with `fails`, per the [effects guide](https://github.com/anomalyco/blood/blob/v0.0.28/docs/guide/effects.md). Leave out a `needs` row and the call is refused. The provider is chosen at the root, in `main` or a test, so tests swap it without a mocking library.
+
+Here is a retry loop with an hour of backoff between attempts, plus the test.
 
 ```rust
-fn longer(x: str, y: str) -> view str {
-    if x.len() >= y.len() { x } else { y }
+pub struct Down { attempts: u64 }
+
+/// Fails twice, then answers.
+fn fetch(attempt: u64) -> str fails { Down } {
+    if attempt < 2 { fail Down { attempts: attempt + 1 } }
+    "ok"
+}
+
+pub fn fetch_with_retry() -> str needs { std.tasks.Tasks } fails { Down, std.tasks.Cancelled } {
+    for attempt in 0..3u64 {
+        let got = fetch(attempt) ?? ""
+        if got.len() > 0 { return got }
+        std.tasks.sleep(std.time.seconds(3600))?
+    }
+    fail Down { attempts: 3 }
+}
+
+test "two hours of backoff" {
+    provide { std.tasks.Tasks.Deterministic, std.tasks.SimClock } {
+        let start = std.sys.Clock.now()
+        let got = fetch_with_retry()?
+        assert got.len() == 2
+        assert std.sys.Clock.now() - start == 7200000000000
+    }
 }
 ```
 
-No labels; Blood works them out by itself, says its [ownership guide](https://github.com/anomalyco/blood/blob/v0.0.28/docs/guide/ownership.md). I ran it, and it works.
-
-Rust had its 1.0 release in 2015, and people have spent more than ten years finding and fixing its problems. Blood is easier on the eyes, but Rust caught my cart mistake and Blood did not.
-
-## What I liked
-
-The first thing I liked is tests that go looking for bugs on their own. Instead of you picking examples, Blood picks random numbers.
-
-This example is from [Blood's own README](https://github.com/anomalyco/blood/blob/v0.0.28/README.md):
-
-```rust
-fn page_count(rows: u64) -> u64 { rows / 25 }
-
-test "all rows fit on the pages" (seed: u64, mut random: std.Tape) {
-    let rows = random.pick(1000)
-    assert page_count(rows) * 25 >= rows
-}
-```
-
-It works out how many pages you need when 25 rows fit on one page, and forgets the last, half full page. Here is the start of what Blood printed:
+The test provides a deterministic scheduler and a simulated clock, asserting that exactly two hours passed. The run looks like this.
 
 ```text
-pages.all rows fit on the pages (depth 0, Direct) vm
-  fail cases=1 seed=0: assertion_failed: 0 < 1
-  original: bt1_31_pages.all rows fit on the pages_0_535
-  shrink: 14/192 probes
-  reduced: bt1_31_pages.all rows fit on the pages_0_1
+$ time blood test --engine vm
+ok listed=0 picked=1 executed=1 passed=1 failed=0 skipped=0 refused=0
+blood test --engine vm  0.07s user 0.03s system 85% cpu 0.118 total
 ```
 
-The "original" line ends with the first failing input, 535 rows. Blood then tried smaller and smaller numbers until it reached 1 row, the "reduced" line. One row needs one page, but the code says zero. That is a much nicer clue than 535.
+It took about a tenth of a second of real time.
 
-To be honest, this idea is not new. Rust has it through an add-on called [proptest](https://github.com/proptest-rs/proptest). In Blood it is built in.
+The same mechanism gives an in-memory file system, `std.sys.MemFs`: my test wrote and read a file and nothing reached the disk. Not everything runs on that engine: an earlier version of this test was refused with "host effects require native execution", so I reshaped the assertion. I did not dig into why.
 
-Second, functions have to say what they touch. A function that saves a file has to carry the words `needs { std.sys.Fs }`, where Fs is short for file system. I removed those words from a note saving function, and Blood refused: "this call needs `std.sys.Fs`".
+Handles are linear. Forget to close a file descriptor and the compiler says the value "must be consumed before scope exit".
 
-A test can hand it a pretend disk that lives only in memory. Mine saved a note and read it back; no file appeared on my real disk.
+It reaches dependencies too: a fetched package gets no host access unless you grant it by name, and transitive ones need their own grant, per the [packages guide](https://github.com/anomalyco/blood/blob/v0.0.28/docs/guide/packages.md). Native code is the exception: once you allow FFI for a package, it runs with all of your program's privileges.
 
-## Where AI agents come in
+Effect systems and capability passing are not new ideas. Having them in the standard library from the first release is rarer.
 
-An AI coding agent is a program that writes code, runs a check, reads the error, and tries again, many times in a row. So how fast the check answers matters a lot.
+## Where the checker is wrong
 
-On my tiny test project, checking again after an edit took about 0.01 seconds. The project says checking a one-line change in its own 3.6 million lines takes about 0.2 seconds. That number is theirs, not mine.
+Here is a small program that should not pass.
 
-Blood treats agents as normal users. My new project came with a file called AGENTS.md, telling the agent to run the check and the tests after each edit. The repository also has [a manual written for agents](https://github.com/anomalyco/blood/blob/v0.0.28/skills/blood/SKILL.md).
+```rust
+fn add(mut v: Vec<u64>) -> u64 {
+    v.push(7)
+    v.len()
+}
 
-I think the "say what you touch" rule may matter even more here, and that is only an opinion. If an agent writes the code and I only review it, I want to see at the top that a function touches my files.
+fn count(v: Vec<u64>, _added: u64) -> u64 { v.len() }
 
-There is a catch, though: checking the code is quick, but building the finished program is slow. In [the project's own test](https://github.com/anomalyco/blood-benchmarks/blob/510e46f8465c8fdc10e6c19ef990510a5fadd637/README.md), about a million lines, a small edit took 9.5 seconds to rebuild in Blood and 0.74 seconds in Rust. They call it provisional, and it came from an older version of Blood.
+test "arguments run left to right" {
+    let v: Vec<u64> = []
+    assert count(v, add(mut v)) == 0
+}
+```
 
-A [Hacker News](https://news.ycombinator.com/item?id=51018193) reader asked a good question. AI models learn from existing code, and there is almost no Blood code yet, so how can they write it well? I do not know, and I found no solid test of agents writing Blood compared with other languages.
+`count` reads a vector, and a later argument in the same call pushes to it. Arguments run left to right, so I expect 0 or a refusal. Neither happens. `blood check` accepts it, and the test fails with `1 != 0`: `count` saw the later argument's change. Change the parameter from a vector to a slice and the checker refuses it with `live_view`, as it should in both cases.
 
-## A 30 second film, just for fun
+This is not my discovery. [Issue 917](https://github.com/anomalyco/blood/issues/917) was reported on 2026-12-23 and is still open. It is labelled P0 and miscompile. Kit Langton from the team called it "a serious aliasing and argument-evaluation bug". There is a draft fix, not merged. The [security page](https://github.com/anomalyco/blood/blob/v0.0.28/.github/SECURITY.md) admits the ownership checker "still accepts some unsafe programs".
 
-I wanted to see Blood make something you can look at, so I made a 30 second film called Cipherfall. Numbers fall down the screen, then they stop in the air. They start falling again after they form a famous line from The Matrix: "There is no spoon."
+It matters more here: when the language asks you to trust inference and write no annotations, a reviewer has nothing in the source to check the inference against.
 
-<video controls playsinline preload="none" width="1280" height="720" poster="/images/cipherfall-poster.jpg" style="width: 100%; height: auto;" aria-label="Cipherfall, a 30 second film: red symbols fall, freeze, and decode into the line There is no spoon.">
+## What coding agents get from this
+
+An agent loops over write, check, read the error, try again. Blood is built for it: refusals have stable names such as `live_view`, most errors carry a suggested fix, `blood --json check` gives machine readable output, and a new project comes with an `AGENTS.md`.
+
+Rechecks on my toy projects took 0.01 to 0.13 seconds. The project claims about 0.2 seconds for a one line change in its 3.6 million lines, which I have not verified.
+
+Building is not fast yet: in the project's [provisional benchmark](https://github.com/anomalyco/blood-benchmarks/blob/510e46f8465c8fdc10e6c19ef990510a5fadd637/README.md), a small edit in about a million lines took 9.5 seconds to rebuild, on an older version.
+
+The `needs` row is what I want when reviewing agent code. If a parser suddenly needs the network, it shows in the signature, in the diff. My guess: if agents write more of the code, review shifts from reading bodies to reading what a function is allowed to touch.
+
+Borrow inference pulls the other way. A diff can look local and still change what callers may do. The agent sees the fallout at once; callers are rechecked. A human reading the diff does not.
+
+Unproven: [a Hacker News reader asked](https://news.ycombinator.com/item?id=51018193) how models can write a language with almost no training data. I found no solid evaluation of agents writing Blood against other languages.
+
+## A 30 second film, for fun
+
+I wanted Blood to do something other than tests, so there is a film, called Cipherfall. A beetle made of falling numbers faces a heron with a lantern. The light breaks the beetle apart, then one small beetle walks off behind the heron. It fits a post about a checker. Here it is.
+
+<video controls playsinline preload="none" width="1280" height="720" poster="/images/cipherfall-poster.jpg" style="width: 100%; height: auto;" aria-label="Cipherfall, a 30 second film: a red beetle and a heron with a lantern, both made of falling numerals, face each other.">
   <source src="/videos/cipherfall.mp4" type="video/mp4">
   <a href="https://github.com/nooscraft/cipherfall">Watch Cipherfall on GitHub</a>
 </video>
 
-I did not want to copy the movie's green code, so the film has its own red look and its own symbols. Each falling symbol is a real number, written the way some 13th century monks did: [Cistercian numerals](https://en.wikipedia.org/wiki/Cistercian_numerals). One symbol holds any number from 1 to 9999.
+It runs on [Bloodshot](https://github.com/anomalyco/bloodshot): a film is a pure function from time to a frame. Both animals are signed distance fields sampled on a grid of [Cistercian numerals](https://en.wikipedia.org/wiki/Cistercian_numerals), inside one Metal shader. There are 1,800 frames, and the sound is synthesized in the same file.
 
-The tool is [Bloodshot](https://github.com/anomalyco/bloodshot), a film studio written in Blood. You write a program that answers one question: what does the screen look like at this moment? The computer asks 1,800 times, once per picture, and joins them into a video. That took 22 seconds on my Mac.
+I asked Claude Code for a standoff inside falling code. It came up with the animals and wrote all of the Blood, a bit over 400 lines.
 
-I gave the idea to Claude Code, which wrote the Blood. The film was also a small try of the write, check, read the error, try again loop from the section above.
+The useful part: the compiler and Bloodshot's frame checker both passed a draft where the beetle looked like a tapir. Only looking at still frames caught that.
 
-The compiler refused the first version over one wrong function call, pointing at the exact line. Version two built, but the falling symbols were almost invisible, because a dark background was painted on top of them. The compiler could not know that. The agent noticed it only in still pictures.
+Bloodshot pins its own compiler, 0.0.23, not the version used above. [Source and build steps](https://github.com/nooscraft/cipherfall) are public.
 
-Bloodshot also checks every picture. Once it listed 2,908 problems, and nearly all of them came from one mistake: the glowing text was drawn twice. After a few fixes, it listed zero.
+## Would I run it in production?
 
-One film does not prove agents write Blood well. Bloodshot is early too, with its own older copy of Blood, 0.0.23, not the 0.0.28 used in the rest of this post.
+No, and [the README](https://github.com/anomalyco/blood/blob/v0.0.28/README.md) agrees: "Blood is early pre-alpha and will change a lot, with no backward compatibility before 1.0."
 
-The code, the full size video and build steps are [on GitHub](https://github.com/nooscraft/cipherfall).
+Cryptography and TLS are unaudited. The project suggests terminating TLS in front of Blood, with nginx or Caddy.
 
-## Is it ready for production?
+Ten releases came out between 22 and 30 December. [The notes for 0.0.27](https://github.com/anomalyco/blood/blob/v0.0.28/releases/v0.0.27.md) list 41 removed and 297 changed public items.
 
-No, it is not, and the team says so themselves. Production means real work that real people depend on. The README says: "Blood is early pre-alpha and will change a lot, with no backward compatibility before 1.0." That means code you write today may not work with next week's version.
+Where I would use it now: internal tools I can throw away, and effect system experiments. Pin the exact version and expect to rewrite.
 
-The parts that keep secrets and connections safe, cryptography and TLS, are unchecked by outside experts: "Do not use them in production." The [security page](https://github.com/anomalyco/blood/blob/v0.0.28/.github/SECURITY.md) says the ownership checker, which should have caught the cart bug, "still accepts some unsafe programs".
+## What I am watching
 
-Ten releases came out between 22 and 30 December. The [notes for 0.0.27](https://github.com/anomalyco/blood/blob/v0.0.28/releases/v0.0.27.md) alone list 41 removed and 297 changed public pieces. More than 3,800 issues, meaning reported problems or requests not yet closed, are open as of 2026-12-31. That also means a lot of people are trying it.
+Will issue 917 be fixed by refusing the call or by changing evaluation? That says how the team thinks about inference. Will signatures get a way to pin what a `mut` parameter may change, before a package ecosystem depends on not having it?
 
-I would use it for learning, weekend projects, and little tools that only I depend on. For something real today I would look at Rust, or at Go, which has a garbage collector and is a gentler start.
+My guess: even if Blood does not last, effects in the signature is an idea other languages could borrow.
 
-## Where this could go
-
-Will Blood itself make it? I do not know, and nine days is too short to guess.
-
-What I think could last is the ideas: a check that answers almost at once, functions that say what they touch, and tests that go looking for trouble. Other languages could pick those up too. That is my guess, not a fact.
-
-I have one more guess, about the agents. If agents write more of our code, people will read less of it line by line. Then a language may be judged by how quickly and clearly it answers the agent. It may also be judged by how easily a person can see what the code is allowed to touch. Blood is an early try at that. The cart bug shows the risk: an agent that trusts "ok" would have moved on with a wrong answer.
-
-I will watch whether the cart bug gets fixed, whether outside experts check the security parts, and whether a 1.0 arrives with a promise to stop breaking things.
-
-I kept the shopping cart program, and I will run it again on the next release. Let's see what the receipt says.
+I kept the failing test in a folder and will run it on the next release. Let's see how it goes.
