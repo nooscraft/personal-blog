@@ -8,11 +8,11 @@ tags = ["blood", "programming-languages", "compilers", "ai-agents"]
 categories = ["Programming"]
 +++
 
-[Blood](https://blood-lang.org) is a general-purpose language from the team behind OpenCode, the open source coding agent. It went public on 2026-12-22 and compiles to native code and WebAssembly.
+[Blood](https://blood-lang.org) is a general-purpose language from the team behind OpenCode, the open source coding agent. It went public just before Christmas and compiles to native code and WebAssembly.
 
 The homepage calls it "a stupidly fast language for building anything". I have not tested that. Two ideas interest me more. First, the compiler checks ownership at compile time, working out what each function borrows and changes, so nobody writes lifetimes. Second, signatures must name the outside services a function uses, like the file system or the clock.
 
-The first idea is easiest to see when it surprises you. I added one line to the body of a function, left its signature alone, and a caller stopped compiling. The program is a tiny game. I ran it on my Mac on 2026-12-31 with Blood 0.0.28.
+The first idea is easiest to see when it surprises you. I added one line to the body of a function, left its signature alone, and a caller stopped compiling. The program is a tiny game. I ran it on my Mac with Blood 0.0.28.
 
 ```rust
 namespace body
@@ -143,7 +143,7 @@ test "arguments run left to right" {
 
 `count` reads a vector, and a later argument in the same call pushes to it. Arguments run left to right, so I expect 0 or a refusal. Neither happens. `blood check` accepts it, and the test fails with `1 != 0`: `count` saw the later argument's change. Change the parameter from a vector to a slice and the checker refuses it with `live_view`, as it should in both cases.
 
-This is not my discovery. [Issue 917](https://github.com/anomalyco/blood/issues/917) was reported on 2026-12-23 and is still open. It is labelled P0 and miscompile. Kit Langton from the team called it "a serious aliasing and argument-evaluation bug". There is a draft fix, not merged. The [security page](https://github.com/anomalyco/blood/blob/v0.0.28/.github/SECURITY.md) admits the ownership checker "still accepts some unsafe programs".
+This is not my discovery. [Issue 917](https://github.com/anomalyco/blood/issues/917) was reported a day after the release and is still open. It is labelled P0 and miscompile. Kit Langton from the team called it "a serious aliasing and argument-evaluation bug". There is a draft fix, not merged. The [security page](https://github.com/anomalyco/blood/blob/v0.0.28/.github/SECURITY.md) admits the ownership checker "still accepts some unsafe programs".
 
 It matters more here: when the language asks you to trust inference and write no annotations, a reviewer has nothing in the source to check the inference against.
 
@@ -182,7 +182,7 @@ No, and [the README](https://github.com/anomalyco/blood/blob/v0.0.28/README.md) 
 
 Cryptography and TLS are unaudited. The project suggests terminating TLS in front of Blood, with nginx or Caddy.
 
-Ten releases came out between 22 and 30 December. [The notes for 0.0.27](https://github.com/anomalyco/blood/blob/v0.0.28/releases/v0.0.27.md) list 41 removed and 297 changed public items.
+Ten releases came out in a little over a week. [The notes for 0.0.27](https://github.com/anomalyco/blood/blob/v0.0.28/releases/v0.0.27.md) list 41 removed and 297 changed public items.
 
 Where I would use it now: internal tools I can throw away, and effect system experiments. Pin the exact version and expect to rewrite.
 
