@@ -187,57 +187,55 @@
     
     <!-- Structured Data (JSON-LD) -->
     {% block structured_data %}
+    {#- Each value goes through json_encode | safe: HTML escaping inside a
+        <script> is never decoded, so it would leave codes like &#x2F; in URLs. -#}
     {% if page %}
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "BlogPosting",
-      "headline": "{{ page.title }}",
+      "headline": {{ page.title | json_encode() | safe }},
       {% if page.description %}
-      "description": "{{ page.description }}",
+      "description": {{ page.description | json_encode() | safe }},
       {% elif page.summary %}
-      "description": "{{ page.summary | striptags }}",
+      "description": {{ page.summary | striptags | json_encode() | safe }},
       {% else %}
-      "description": "{{ config.description }}",
+      "description": {{ config.description | json_encode() | safe }},
       {% endif %}
       {% if page.date %}
-      "datePublished": "{{ page.date | date(format='%+') }}",
+      "datePublished": {{ page.date | date(format='%+') | json_encode() | safe }},
       {% endif %}
       {% if page.updated %}
-      "dateModified": "{{ page.updated | date(format='%+') }}",
+      "dateModified": {{ page.updated | date(format='%+') | json_encode() | safe }},
       {% endif %}
       "author": {
         "@type": "Person",
-        "name": "{{ config.extra.author | default(value='Oshadha G') }}"
+        "name": {{ config.extra.author | default(value='Oshadha G') | json_encode() | safe }}
       },
       "publisher": {
         "@type": "Organization",
-        "name": "{{ config.title }}",
+        "name": {{ config.title | json_encode() | safe }},
         "logo": {
           "@type": "ImageObject",
-          "url": "{{ config.base_url }}/icons/favicon/web-app-manifest-512x512.png"
+          "url": {{ get_url(path='icons/favicon/web-app-manifest-512x512.png') | json_encode() | safe }}
         }
       },
       "mainEntityOfPage": {
         "@type": "WebPage",
-        "@id": "{{ page.permalink }}"
+        "@id": {{ page.permalink | json_encode() | safe }}
       },
-      "url": "{{ page.permalink }}"
+      "url": {{ page.permalink | json_encode() | safe }}
     }
     </script>
     {% else %}
+    {#- No SearchAction: search is a box on the page, there is no /search URL. -#}
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
-      "name": "{{ config.title }}",
-      "description": "{{ config.description }}",
-      "url": "{{ config.base_url }}",
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": "{{ config.base_url }}/search?q={search_term_string}",
-        "query-input": "required name=search_term_string"
-      }
+      "name": {{ config.title | json_encode() | safe }},
+      "description": {{ config.description | json_encode() | safe }},
+      "url": {{ config.base_url | json_encode() | safe }}
     }
     </script>
     {% endif %}

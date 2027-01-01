@@ -10,16 +10,20 @@
 {% endblock title %}
 
 {% block structured_data %}
-{% if page.permalink == "/about/" %}
+{#- Each value goes through json_encode | safe: HTML escaping inside a
+    <script> is never decoded, so it would leave codes like &#x2F; in URLs. -#}
+{% if page.path == "/about/" %}
 {# About page gets AboutPage schema #}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "AboutPage",
-  "headline": "{{ page.title }}",
-  "description": "{{ page.description }}",
-  "url": "{{ page.permalink }}",
-  "inLanguage": "{{ config.default_language | default(value='en') }}"
+  "headline": {{ page.title | json_encode() | safe }},
+  {% if page.description %}
+  "description": {{ page.description | json_encode() | safe }},
+  {% endif %}
+  "url": {{ page.permalink | json_encode() | safe }},
+  "inLanguage": {{ config.default_language | default(value='en') | json_encode() | safe }}
 }
 </script>
 {% else %}
@@ -28,43 +32,43 @@
 {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
-  "headline": "{{ page.title }}",
+  "headline": {{ page.title | json_encode() | safe }},
   {% if page.description %}
-  "description": "{{ page.description }}",
+  "description": {{ page.description | json_encode() | safe }},
   {% elif page.summary %}
-  "description": "{{ page.summary | striptags | truncate(length=200) }}",
+  "description": {{ page.summary | striptags | truncate(length=200) | json_encode() | safe }},
   {% else %}
-  "description": "{{ config.description }}",
+  "description": {{ config.description | json_encode() | safe }},
   {% endif %}
   {% if page.date %}
-  "datePublished": "{{ page.date | date(format='%+') }}",
+  "datePublished": {{ page.date | date(format='%+') | json_encode() | safe }},
   {% endif %}
   {% if page.updated %}
-  "dateModified": "{{ page.updated | date(format='%+') }}",
+  "dateModified": {{ page.updated | date(format='%+') | json_encode() | safe }},
   {% endif %}
   "author": {
     "@type": "Person",
-    "name": "{{ config.extra.author | default(value='Oshadha G') }}"
+    "name": {{ config.extra.author | default(value='Oshadha G') | json_encode() | safe }}
   },
   "publisher": {
     "@type": "Organization",
-    "name": "{{ config.title }}",
+    "name": {{ config.title | json_encode() | safe }},
     "logo": {
       "@type": "ImageObject",
-      "url": "{{ config.base_url }}/icons/favicon/web-app-manifest-512x512.png"
+      "url": {{ get_url(path='icons/favicon/web-app-manifest-512x512.png') | json_encode() | safe }}
     }
   },
   "mainEntityOfPage": {
     "@type": "WebPage",
-    "@id": "{{ page.permalink }}"
+    "@id": {{ page.permalink | json_encode() | safe }}
   },
-  "url": "{{ page.permalink }}",
+  "url": {{ page.permalink | json_encode() | safe }},
   {% if page.taxonomies.keywords %}
-  "keywords": "{{ page.taxonomies.keywords | join(sep=', ') }}",
+  "keywords": {{ page.taxonomies.keywords | join(sep=', ') | json_encode() | safe }},
   {% elif page.taxonomies.tags %}
-  "keywords": "{{ page.taxonomies.tags | join(sep=', ') }}",
+  "keywords": {{ page.taxonomies.tags | join(sep=', ') | json_encode() | safe }},
   {% endif %}
-  "inLanguage": "{{ config.default_language | default(value='en') }}"
+  "inLanguage": {{ config.default_language | default(value='en') | json_encode() | safe }}
 }
 </script>
 {% endif %}
@@ -76,10 +80,10 @@
 
 {% block main %}
 
-<article {% if page.permalink != "/about/" %}itemscope itemtype="http://schema.org/BlogPosting"{% endif %}>
+<article {% if page.path != "/about/" %}itemscope itemtype="http://schema.org/BlogPosting"{% endif %}>
     <header>
-        <h1 {% if page.permalink != "/about/" %}itemprop="headline"{% endif %}>{{ page.title }}</h1>
-        {% if page.permalink != "/about/" %}
+        <h1 {% if page.path != "/about/" %}itemprop="headline"{% endif %}>{{ page.title }}</h1>
+        {% if page.path != "/about/" %}
         <data class="muted">{{ post_macros::meta(page=page) }}</data>
         {% endif %}
         {# Optional cover/hero image #}
@@ -112,7 +116,7 @@
         {% endif %}
     </header>
 
-    <article {% if page.permalink != "/about/" %}itemprop="articleBody"{% endif %}>
+    <article {% if page.path != "/about/" %}itemprop="articleBody"{% endif %}>
         {% if page.summary and page.summary != page.content %}
             {{ page.summary | safe }}
 
