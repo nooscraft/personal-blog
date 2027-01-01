@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en">
+    <title>Noos - Where Thought, Code, and Craft Converge - programming-languages</title>
+    <subtitle>Personal blog about programming, technology, and engineering insights. Topics include Rust, DevOps, Linux, and software craftsmanship.</subtitle>
+    <link rel="self" type="application/atom+xml" href="https://noos.blog/tags/programming-languages/atom.xml"/>
+    <link rel="alternate" type="text/html" href="https://noos.blog"/>
+    <generator uri="https://www.getzola.org/">Zola</generator>
+    <updated>2026-12-31T00:00:00+00:00</updated>
+    <id>https://noos.blog/tags/programming-languages/atom.xml</id>
+    <entry xml:lang="en">
+        <title>Blood infers your borrows, and your callers can feel it</title>
+        <published>2026-12-31T00:00:00+00:00</published>
+        <updated>2026-12-31T00:00:00+00:00</updated>
+        
+        <author>
+          <name>
+            
+              Unknown
+            
+          </name>
+        </author>
+        
+        <link rel="alternate" type="text/html" href="https://noos.blog/posts/blood-language-first-look/"/>
+        <id>https://noos.blog/posts/blood-language-first-look/</id>
+        
+        <content type="html" xml:base="https://noos.blog/posts/blood-language-first-look/">&lt;p&gt;&lt;a href=&quot;https:&#x2F;&#x2F;blood-lang.org&quot;&gt;Blood&lt;&#x2F;a&gt; is a general-purpose language from the team behind OpenCode, the open source coding agent. It went public just before Christmas and compiles to native code and WebAssembly.&lt;&#x2F;p&gt;
+&lt;p&gt;The homepage calls it &quot;a stupidly fast language for building anything&quot;. I have not tested that. Two ideas interest me more. First, the compiler checks ownership at compile time, working out what each function borrows and changes, so nobody writes lifetimes. Second, signatures must name the outside services a function uses, like the file system or the clock.&lt;&#x2F;p&gt;
+&lt;p&gt;The first idea is easiest to see when it surprises you. I added one line to the body of a function, left its signature alone, and a caller stopped compiling. The program is a tiny game. I ran it on my Mac with Blood 0.0.28.&lt;&#x2F;p&gt;
+&lt;pre data-lang=&quot;rust&quot; style=&quot;background-color:#2b303b;color:#c0c5ce;&quot; class=&quot;language-rust &quot;&gt;&lt;code class=&quot;language-rust&quot; data-lang=&quot;rust&quot;&gt;&lt;span&gt;namespace body
+&lt;&#x2F;span&gt;&lt;span&gt;
+&lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;pub struct &lt;&#x2F;span&gt;&lt;span&gt;Game { &lt;&#x2F;span&gt;&lt;span style=&quot;color:#bf616a;&quot;&gt;name&lt;&#x2F;span&gt;&lt;span&gt;: &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;str&lt;&#x2F;span&gt;&lt;span&gt;, &lt;&#x2F;span&gt;&lt;span style=&quot;color:#bf616a;&quot;&gt;score&lt;&#x2F;span&gt;&lt;span&gt;: &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;u64 &lt;&#x2F;span&gt;&lt;span&gt;}
+&lt;&#x2F;span&gt;&lt;span&gt;
+&lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;pub fn &lt;&#x2F;span&gt;&lt;span style=&quot;color:#8fa1b3;&quot;&gt;advance&lt;&#x2F;span&gt;&lt;span&gt;(&lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;mut &lt;&#x2F;span&gt;&lt;span style=&quot;color:#bf616a;&quot;&gt;g&lt;&#x2F;span&gt;&lt;span&gt;: Game) {
+&lt;&#x2F;span&gt;&lt;span&gt;    g.score += &lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;1
+&lt;&#x2F;span&gt;&lt;span&gt;    &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;if&lt;&#x2F;span&gt;&lt;span&gt; g.score &amp;gt; &lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;99 &lt;&#x2F;span&gt;&lt;span&gt;{ g.name = &amp;quot;&lt;&#x2F;span&gt;&lt;span style=&quot;color:#a3be8c;&quot;&gt;champion&lt;&#x2F;span&gt;&lt;span&gt;&amp;quot; }
+&lt;&#x2F;span&gt;&lt;span&gt;}
+&lt;&#x2F;span&gt;&lt;span&gt;
+&lt;&#x2F;span&gt;&lt;span&gt;test &amp;quot;&lt;&#x2F;span&gt;&lt;span style=&quot;color:#a3be8c;&quot;&gt;keep a view across the call&lt;&#x2F;span&gt;&lt;span&gt;&amp;quot; {
+&lt;&#x2F;span&gt;&lt;span&gt;    &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;let&lt;&#x2F;span&gt;&lt;span&gt; g = Game { name: &amp;quot;&lt;&#x2F;span&gt;&lt;span style=&quot;color:#a3be8c;&quot;&gt;ada&lt;&#x2F;span&gt;&lt;span&gt;&amp;quot;, score: &lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;1 &lt;&#x2F;span&gt;&lt;span&gt;}
+&lt;&#x2F;span&gt;&lt;span&gt;    &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;let&lt;&#x2F;span&gt;&lt;span&gt; who: view &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;str &lt;&#x2F;span&gt;&lt;span&gt;= g.name
+&lt;&#x2F;span&gt;&lt;span&gt;    &lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;advance&lt;&#x2F;span&gt;&lt;span&gt;(&lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;mut&lt;&#x2F;span&gt;&lt;span&gt; g)
+&lt;&#x2F;span&gt;&lt;span&gt;    assert who == &amp;quot;&lt;&#x2F;span&gt;&lt;span style=&quot;color:#a3be8c;&quot;&gt;ada&lt;&#x2F;span&gt;&lt;span&gt;&amp;quot;
+&lt;&#x2F;span&gt;&lt;span&gt;}
+&lt;&#x2F;span&gt;&lt;&#x2F;code&gt;&lt;&#x2F;pre&gt;
+&lt;p&gt;&lt;code&gt;advance&lt;&#x2F;code&gt; takes &lt;code&gt;mut g: Game&lt;&#x2F;code&gt; and bumps the score. My added line renames the player once the score passes 99. The test holds a view of &lt;code&gt;g.name&lt;&#x2F;code&gt; across the call. Without my line, the test passes. With it, the compiler refuses. The refusal, named &lt;code&gt;live_view&lt;&#x2F;code&gt;, points at the caller, not the line I added:&lt;&#x2F;p&gt;
+&lt;pre data-lang=&quot;text&quot; style=&quot;background-color:#2b303b;color:#c0c5ce;&quot; class=&quot;language-text &quot;&gt;&lt;code class=&quot;language-text&quot; data-lang=&quot;text&quot;&gt;&lt;span&gt;$ blood check
+&lt;&#x2F;span&gt;&lt;span&gt;[access] rejected live_view: cannot mutate or move `g` while view `who` borrows it (borrowed at expr 5) — finish using `who` first or `.clone()` it (body:body.keep a view across the call) at main.blood:13:5 (expr 8)
+&lt;&#x2F;span&gt;&lt;span&gt;  --&amp;gt; main.blood:13:5
+&lt;&#x2F;span&gt;&lt;span&gt;   |
+&lt;&#x2F;span&gt;&lt;span&gt;13 |     advance(mut g)
+&lt;&#x2F;span&gt;&lt;span&gt; at main.blood:12:25 (expr 5): `who` borrows `g` here
+&lt;&#x2F;span&gt;&lt;span&gt;  --&amp;gt; main.blood:12:25
+&lt;&#x2F;span&gt;&lt;span&gt;   |
+&lt;&#x2F;span&gt;&lt;span&gt;12 |     let who: view str = g.name
+&lt;&#x2F;span&gt;&lt;span&gt;error: 1 definition(s) refused
+&lt;&#x2F;span&gt;&lt;&#x2F;code&gt;&lt;&#x2F;pre&gt;
+&lt;p&gt;This is by design. The &lt;a href=&quot;https:&#x2F;&#x2F;github.com&#x2F;anomalyco&#x2F;blood&#x2F;blob&#x2F;v0.0.28&#x2F;docs&#x2F;features&#x2F;ownership-spec.md&quot;&gt;ownership spec&lt;&#x2F;a&gt; says &quot;an edit to a body can make a caller fail, and the caller is rechecked in the same run&quot;. That sounds fragile until you watch the compiler reduce each body to what it borrows and what it changes, then check callers against that summary.&lt;&#x2F;p&gt;
+&lt;h2 id=&quot;borrow-checking-without-lifetimes&quot;&gt;Borrow checking without lifetimes&lt;&#x2F;h2&gt;
+&lt;p&gt;The rule is one writer or many readers, with no lifetime syntax. Per function, the checker computes a summary: which places the result can point into, and which places the body can change. Callers are checked against that summary, not just the signature.&lt;&#x2F;p&gt;
+&lt;p&gt;A &lt;code&gt;mut&lt;&#x2F;code&gt; call conflicts only with the places the callee really changes. Before my edit, holding &lt;code&gt;g.name&lt;&#x2F;code&gt; across &lt;code&gt;advance&lt;&#x2F;code&gt; was fine: only &lt;code&gt;g.score&lt;&#x2F;code&gt; changed. Here is a second example.&lt;&#x2F;p&gt;
+&lt;pre data-lang=&quot;rust&quot; style=&quot;background-color:#2b303b;color:#c0c5ce;&quot; class=&quot;language-rust &quot;&gt;&lt;code class=&quot;language-rust&quot; data-lang=&quot;rust&quot;&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;pub fn &lt;&#x2F;span&gt;&lt;span style=&quot;color:#8fa1b3;&quot;&gt;first_or_insert&lt;&#x2F;span&gt;&lt;span&gt;(&lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;mut &lt;&#x2F;span&gt;&lt;span style=&quot;color:#bf616a;&quot;&gt;names&lt;&#x2F;span&gt;&lt;span&gt;: Vec&amp;lt;&lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;str&lt;&#x2F;span&gt;&lt;span&gt;&amp;gt;) -&amp;gt; view &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;str &lt;&#x2F;span&gt;&lt;span&gt;{
+&lt;&#x2F;span&gt;&lt;span&gt;    &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;if&lt;&#x2F;span&gt;&lt;span&gt; names.&lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;len&lt;&#x2F;span&gt;&lt;span&gt;() &amp;gt; &lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;0 &lt;&#x2F;span&gt;&lt;span&gt;{ &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;return&lt;&#x2F;span&gt;&lt;span&gt; names[&lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;0&lt;&#x2F;span&gt;&lt;span&gt;] }
+&lt;&#x2F;span&gt;&lt;span&gt;    names.&lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;push&lt;&#x2F;span&gt;&lt;span&gt;(&amp;quot;&lt;&#x2F;span&gt;&lt;span style=&quot;color:#a3be8c;&quot;&gt;default&lt;&#x2F;span&gt;&lt;span&gt;&amp;quot;)
+&lt;&#x2F;span&gt;&lt;span&gt;    names[&lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;0&lt;&#x2F;span&gt;&lt;span&gt;]
+&lt;&#x2F;span&gt;&lt;span&gt;}
+&lt;&#x2F;span&gt;&lt;&#x2F;code&gt;&lt;&#x2F;pre&gt;
+&lt;p&gt;It returns a view from one branch and pushes to the same vector in the other. The same shape in Rust 1.100.0 is refused with E0502.&lt;&#x2F;p&gt;
+&lt;p&gt;The function body becomes part of the contract. A library author can break callers with a patch that touches no signature.&lt;&#x2F;p&gt;
+&lt;p&gt;A returned view can name its sources with &lt;code&gt;from { a }&lt;&#x2F;code&gt;, and I checked that a body returning something else is refused. I found no equivalent in the docs for pinning what a &lt;code&gt;mut&lt;&#x2F;code&gt; parameter may change.&lt;&#x2F;p&gt;
+&lt;p&gt;Inside one repository I like this trade. Across package boundaries, less so.&lt;&#x2F;p&gt;
+&lt;h2 id=&quot;effects-live-in-the-signature&quot;&gt;Effects live in the signature&lt;&#x2F;h2&gt;
+&lt;p&gt;Functions declare host access with &lt;code&gt;needs&lt;&#x2F;code&gt; and typed failures with &lt;code&gt;fails&lt;&#x2F;code&gt;, per the &lt;a href=&quot;https:&#x2F;&#x2F;github.com&#x2F;anomalyco&#x2F;blood&#x2F;blob&#x2F;v0.0.28&#x2F;docs&#x2F;guide&#x2F;effects.md&quot;&gt;effects guide&lt;&#x2F;a&gt;. Leave out a &lt;code&gt;needs&lt;&#x2F;code&gt; row and the call is refused. The provider is chosen at the root, in &lt;code&gt;main&lt;&#x2F;code&gt; or a test, so tests swap it without a mocking library.&lt;&#x2F;p&gt;
+&lt;p&gt;Here is a retry loop with an hour of backoff between attempts, plus the test.&lt;&#x2F;p&gt;
+&lt;pre data-lang=&quot;rust&quot; style=&quot;background-color:#2b303b;color:#c0c5ce;&quot; class=&quot;language-rust &quot;&gt;&lt;code class=&quot;language-rust&quot; data-lang=&quot;rust&quot;&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;pub struct &lt;&#x2F;span&gt;&lt;span&gt;Down { &lt;&#x2F;span&gt;&lt;span style=&quot;color:#bf616a;&quot;&gt;attempts&lt;&#x2F;span&gt;&lt;span&gt;: &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;u64 &lt;&#x2F;span&gt;&lt;span&gt;}
+&lt;&#x2F;span&gt;&lt;span&gt;
+&lt;&#x2F;span&gt;&lt;span style=&quot;color:#65737e;&quot;&gt;&#x2F;&#x2F;&#x2F; Fails twice, then answers.
+&lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;fn &lt;&#x2F;span&gt;&lt;span style=&quot;color:#8fa1b3;&quot;&gt;fetch&lt;&#x2F;span&gt;&lt;span&gt;(&lt;&#x2F;span&gt;&lt;span style=&quot;color:#bf616a;&quot;&gt;attempt&lt;&#x2F;span&gt;&lt;span&gt;: &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;u64&lt;&#x2F;span&gt;&lt;span&gt;) -&amp;gt; &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;str&lt;&#x2F;span&gt;&lt;span&gt; fails { Down } {
+&lt;&#x2F;span&gt;&lt;span&gt;    &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;if&lt;&#x2F;span&gt;&lt;span&gt; attempt &amp;lt; &lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;2 &lt;&#x2F;span&gt;&lt;span&gt;{ fail Down { attempts: attempt + &lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;1 &lt;&#x2F;span&gt;&lt;span&gt;} }
+&lt;&#x2F;span&gt;&lt;span&gt;    &amp;quot;&lt;&#x2F;span&gt;&lt;span style=&quot;color:#a3be8c;&quot;&gt;ok&lt;&#x2F;span&gt;&lt;span&gt;&amp;quot;
+&lt;&#x2F;span&gt;&lt;span&gt;}
+&lt;&#x2F;span&gt;&lt;span&gt;
+&lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;pub fn &lt;&#x2F;span&gt;&lt;span style=&quot;color:#8fa1b3;&quot;&gt;fetch_with_retry&lt;&#x2F;span&gt;&lt;span&gt;() -&amp;gt; &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;str&lt;&#x2F;span&gt;&lt;span&gt; needs { std.tasks.Tasks } fails { Down, std.tasks.Cancelled } {
+&lt;&#x2F;span&gt;&lt;span&gt;    &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;for&lt;&#x2F;span&gt;&lt;span&gt; attempt in &lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;0&lt;&#x2F;span&gt;&lt;span&gt;..&lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;3&lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;u64 &lt;&#x2F;span&gt;&lt;span&gt;{
+&lt;&#x2F;span&gt;&lt;span&gt;        &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;let&lt;&#x2F;span&gt;&lt;span&gt; got = &lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;fetch&lt;&#x2F;span&gt;&lt;span&gt;(attempt) ?? &amp;quot;&amp;quot;
+&lt;&#x2F;span&gt;&lt;span&gt;        &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;if&lt;&#x2F;span&gt;&lt;span&gt; got.&lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;len&lt;&#x2F;span&gt;&lt;span&gt;() &amp;gt; &lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;0 &lt;&#x2F;span&gt;&lt;span&gt;{ &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;return&lt;&#x2F;span&gt;&lt;span&gt; got }
+&lt;&#x2F;span&gt;&lt;span&gt;        std.tasks.&lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;sleep&lt;&#x2F;span&gt;&lt;span&gt;(std.time.&lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;seconds&lt;&#x2F;span&gt;&lt;span&gt;(&lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;3600&lt;&#x2F;span&gt;&lt;span&gt;))?
+&lt;&#x2F;span&gt;&lt;span&gt;    }
+&lt;&#x2F;span&gt;&lt;span&gt;    fail Down { attempts: &lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;3 &lt;&#x2F;span&gt;&lt;span&gt;}
+&lt;&#x2F;span&gt;&lt;span&gt;}
+&lt;&#x2F;span&gt;&lt;span&gt;
+&lt;&#x2F;span&gt;&lt;span&gt;test &amp;quot;&lt;&#x2F;span&gt;&lt;span style=&quot;color:#a3be8c;&quot;&gt;two hours of backoff&lt;&#x2F;span&gt;&lt;span&gt;&amp;quot; {
+&lt;&#x2F;span&gt;&lt;span&gt;    provide { std.tasks.Tasks.Deterministic, std.tasks.SimClock } {
+&lt;&#x2F;span&gt;&lt;span&gt;        &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;let&lt;&#x2F;span&gt;&lt;span&gt; start = std.sys.Clock.&lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;now&lt;&#x2F;span&gt;&lt;span&gt;()
+&lt;&#x2F;span&gt;&lt;span&gt;        &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;let&lt;&#x2F;span&gt;&lt;span&gt; got = &lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;fetch_with_retry&lt;&#x2F;span&gt;&lt;span&gt;()?
+&lt;&#x2F;span&gt;&lt;span&gt;        assert got.&lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;len&lt;&#x2F;span&gt;&lt;span&gt;() == &lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;2
+&lt;&#x2F;span&gt;&lt;span&gt;        assert std.sys.Clock.&lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;now&lt;&#x2F;span&gt;&lt;span&gt;() - start == &lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;7200000000000
+&lt;&#x2F;span&gt;&lt;span&gt;    }
+&lt;&#x2F;span&gt;&lt;span&gt;}
+&lt;&#x2F;span&gt;&lt;&#x2F;code&gt;&lt;&#x2F;pre&gt;
+&lt;p&gt;The test provides a deterministic scheduler and a simulated clock, asserting that exactly two hours passed. The run looks like this.&lt;&#x2F;p&gt;
+&lt;pre data-lang=&quot;text&quot; style=&quot;background-color:#2b303b;color:#c0c5ce;&quot; class=&quot;language-text &quot;&gt;&lt;code class=&quot;language-text&quot; data-lang=&quot;text&quot;&gt;&lt;span&gt;$ time blood test --engine vm
+&lt;&#x2F;span&gt;&lt;span&gt;ok listed=0 picked=1 executed=1 passed=1 failed=0 skipped=0 refused=0
+&lt;&#x2F;span&gt;&lt;span&gt;blood test --engine vm  0.07s user 0.03s system 85% cpu 0.118 total
+&lt;&#x2F;span&gt;&lt;&#x2F;code&gt;&lt;&#x2F;pre&gt;
+&lt;p&gt;It took about a tenth of a second of real time.&lt;&#x2F;p&gt;
+&lt;p&gt;The same mechanism gives an in-memory file system, &lt;code&gt;std.sys.MemFs&lt;&#x2F;code&gt;: my test wrote and read a file and nothing reached the disk. Not everything runs on that engine: an earlier version of this test was refused with &quot;host effects require native execution&quot;, so I reshaped the assertion. I did not dig into why.&lt;&#x2F;p&gt;
+&lt;p&gt;Handles are linear. Forget to close a file descriptor and the compiler says the value &quot;must be consumed before scope exit&quot;.&lt;&#x2F;p&gt;
+&lt;p&gt;It reaches dependencies too: a fetched package gets no host access unless you grant it by name, and transitive ones need their own grant, per the &lt;a href=&quot;https:&#x2F;&#x2F;github.com&#x2F;anomalyco&#x2F;blood&#x2F;blob&#x2F;v0.0.28&#x2F;docs&#x2F;guide&#x2F;packages.md&quot;&gt;packages guide&lt;&#x2F;a&gt;. Native code is the exception: once you allow FFI for a package, it runs with all of your program&#x27;s privileges.&lt;&#x2F;p&gt;
+&lt;p&gt;Effect systems and capability passing are not new ideas. Having them in the standard library from the first release is rarer.&lt;&#x2F;p&gt;
+&lt;h2 id=&quot;where-the-checker-is-wrong&quot;&gt;Where the checker is wrong&lt;&#x2F;h2&gt;
+&lt;p&gt;Here is a small program that should not pass.&lt;&#x2F;p&gt;
+&lt;pre data-lang=&quot;rust&quot; style=&quot;background-color:#2b303b;color:#c0c5ce;&quot; class=&quot;language-rust &quot;&gt;&lt;code class=&quot;language-rust&quot; data-lang=&quot;rust&quot;&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;fn &lt;&#x2F;span&gt;&lt;span style=&quot;color:#8fa1b3;&quot;&gt;add&lt;&#x2F;span&gt;&lt;span&gt;(&lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;mut &lt;&#x2F;span&gt;&lt;span style=&quot;color:#bf616a;&quot;&gt;v&lt;&#x2F;span&gt;&lt;span&gt;: Vec&amp;lt;&lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;u64&lt;&#x2F;span&gt;&lt;span&gt;&amp;gt;) -&amp;gt; &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;u64 &lt;&#x2F;span&gt;&lt;span&gt;{
+&lt;&#x2F;span&gt;&lt;span&gt;    v.&lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;push&lt;&#x2F;span&gt;&lt;span&gt;(&lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;7&lt;&#x2F;span&gt;&lt;span&gt;)
+&lt;&#x2F;span&gt;&lt;span&gt;    v.&lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;len&lt;&#x2F;span&gt;&lt;span&gt;()
+&lt;&#x2F;span&gt;&lt;span&gt;}
+&lt;&#x2F;span&gt;&lt;span&gt;
+&lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;fn &lt;&#x2F;span&gt;&lt;span style=&quot;color:#8fa1b3;&quot;&gt;count&lt;&#x2F;span&gt;&lt;span&gt;(&lt;&#x2F;span&gt;&lt;span style=&quot;color:#bf616a;&quot;&gt;v&lt;&#x2F;span&gt;&lt;span&gt;: Vec&amp;lt;&lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;u64&lt;&#x2F;span&gt;&lt;span&gt;&amp;gt;, &lt;&#x2F;span&gt;&lt;span style=&quot;color:#bf616a;&quot;&gt;_added&lt;&#x2F;span&gt;&lt;span&gt;: &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;u64&lt;&#x2F;span&gt;&lt;span&gt;) -&amp;gt; &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;u64 &lt;&#x2F;span&gt;&lt;span&gt;{ v.&lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;len&lt;&#x2F;span&gt;&lt;span&gt;() }
+&lt;&#x2F;span&gt;&lt;span&gt;
+&lt;&#x2F;span&gt;&lt;span&gt;test &amp;quot;&lt;&#x2F;span&gt;&lt;span style=&quot;color:#a3be8c;&quot;&gt;arguments run left to right&lt;&#x2F;span&gt;&lt;span&gt;&amp;quot; {
+&lt;&#x2F;span&gt;&lt;span&gt;    &lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;let&lt;&#x2F;span&gt;&lt;span&gt; v: Vec&amp;lt;&lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;u64&lt;&#x2F;span&gt;&lt;span&gt;&amp;gt; = []
+&lt;&#x2F;span&gt;&lt;span&gt;    assert &lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;count&lt;&#x2F;span&gt;&lt;span&gt;(v, &lt;&#x2F;span&gt;&lt;span style=&quot;color:#96b5b4;&quot;&gt;add&lt;&#x2F;span&gt;&lt;span&gt;(&lt;&#x2F;span&gt;&lt;span style=&quot;color:#b48ead;&quot;&gt;mut&lt;&#x2F;span&gt;&lt;span&gt; v)) == &lt;&#x2F;span&gt;&lt;span style=&quot;color:#d08770;&quot;&gt;0
+&lt;&#x2F;span&gt;&lt;span&gt;}
+&lt;&#x2F;span&gt;&lt;&#x2F;code&gt;&lt;&#x2F;pre&gt;
+&lt;p&gt;&lt;code&gt;count&lt;&#x2F;code&gt; reads a vector, and a later argument in the same call pushes to it. Arguments run left to right, so I expect 0 or a refusal. Neither happens. &lt;code&gt;blood check&lt;&#x2F;code&gt; accepts it, and the test fails with &lt;code&gt;1 != 0&lt;&#x2F;code&gt;: &lt;code&gt;count&lt;&#x2F;code&gt; saw the later argument&#x27;s change. Change the parameter from a vector to a slice and the checker refuses it with &lt;code&gt;live_view&lt;&#x2F;code&gt;, as it should in both cases.&lt;&#x2F;p&gt;
+&lt;p&gt;This is not my discovery. &lt;a href=&quot;https:&#x2F;&#x2F;github.com&#x2F;anomalyco&#x2F;blood&#x2F;issues&#x2F;917&quot;&gt;Issue 917&lt;&#x2F;a&gt; was reported a day after the release and is still open. It is labelled P0 and miscompile. Kit Langton from the team called it &quot;a serious aliasing and argument-evaluation bug&quot;. There is a draft fix, not merged. The &lt;a href=&quot;https:&#x2F;&#x2F;github.com&#x2F;anomalyco&#x2F;blood&#x2F;blob&#x2F;v0.0.28&#x2F;.github&#x2F;SECURITY.md&quot;&gt;security page&lt;&#x2F;a&gt; admits the ownership checker &quot;still accepts some unsafe programs&quot;.&lt;&#x2F;p&gt;
+&lt;p&gt;It matters more here: when the language asks you to trust inference and write no annotations, a reviewer has nothing in the source to check the inference against.&lt;&#x2F;p&gt;
+&lt;h2 id=&quot;what-coding-agents-get-from-this&quot;&gt;What coding agents get from this&lt;&#x2F;h2&gt;
+&lt;p&gt;An agent loops over write, check, read the error, try again. Blood is built for it: refusals have stable names such as &lt;code&gt;live_view&lt;&#x2F;code&gt;, most errors carry a suggested fix, &lt;code&gt;blood --json check&lt;&#x2F;code&gt; gives machine readable output, and a new project comes with an &lt;code&gt;AGENTS.md&lt;&#x2F;code&gt;.&lt;&#x2F;p&gt;
+&lt;p&gt;Rechecks on my toy projects took 0.01 to 0.13 seconds. The project claims about 0.2 seconds for a one line change in its 3.6 million lines, which I have not verified.&lt;&#x2F;p&gt;
+&lt;p&gt;Building is not fast yet: in the project&#x27;s &lt;a href=&quot;https:&#x2F;&#x2F;github.com&#x2F;anomalyco&#x2F;blood-benchmarks&#x2F;blob&#x2F;510e46f8465c8fdc10e6c19ef990510a5fadd637&#x2F;README.md&quot;&gt;provisional benchmark&lt;&#x2F;a&gt;, a small edit in about a million lines took 9.5 seconds to rebuild, on an older version.&lt;&#x2F;p&gt;
+&lt;p&gt;The &lt;code&gt;needs&lt;&#x2F;code&gt; row is what I want when reviewing agent code. If a parser suddenly needs the network, it shows in the signature, in the diff. My guess: if agents write more of the code, review shifts from reading bodies to reading what a function is allowed to touch.&lt;&#x2F;p&gt;
+&lt;p&gt;Borrow inference pulls the other way. A diff can look local and still change what callers may do. The agent sees the fallout at once; callers are rechecked. A human reading the diff does not.&lt;&#x2F;p&gt;
+&lt;p&gt;Unproven: &lt;a href=&quot;https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=51018193&quot;&gt;a Hacker News reader asked&lt;&#x2F;a&gt; how models can write a language with almost no training data. I found no solid evaluation of agents writing Blood against other languages.&lt;&#x2F;p&gt;
+&lt;h2 id=&quot;a-30-second-film-for-fun&quot;&gt;A 30 second film, for fun&lt;&#x2F;h2&gt;
+&lt;p&gt;I wanted Blood to do something other than tests, so I made a film called Cipherfall. Numbers drift down the screen and slow almost to a stop. They decode into &quot;I know Kung Fu.&quot; Then the letters drop and the numbers fall again. The line is a nod to The Matrix, but the look is the film&#x27;s own.&lt;&#x2F;p&gt;
+&lt;video controls playsinline preload=&quot;none&quot; width=&quot;1280&quot; height=&quot;720&quot; poster=&quot;&#x2F;images&#x2F;cipherfall-poster.jpg&quot; style=&quot;width: 100%; height: auto;&quot; aria-label=&quot;Cipherfall, a 30 second film: red numerals fall, freeze, and decode into the line I know Kung Fu.&quot;&gt;
+  &lt;source src=&quot;&#x2F;videos&#x2F;cipherfall.mp4&quot; type=&quot;video&#x2F;mp4&quot;&gt;
+  &lt;a href=&quot;https:&#x2F;&#x2F;github.com&#x2F;nooscraft&#x2F;cipherfall&quot;&gt;Watch Cipherfall on GitHub&lt;&#x2F;a&gt;
+&lt;&#x2F;video&gt;
+&lt;p&gt;The film runs on &lt;a href=&quot;https:&#x2F;&#x2F;github.com&#x2F;anomalyco&#x2F;bloodshot&quot;&gt;Bloodshot&lt;&#x2F;a&gt;, where a film is a pure function from time to a frame. The falling symbols are &lt;a href=&quot;https:&#x2F;&#x2F;en.wikipedia.org&#x2F;wiki&#x2F;Cistercian_numerals&quot;&gt;Cistercian numerals&lt;&#x2F;a&gt;, drawn by one Metal shader. There are 1,800 frames, and the sound is synthesized in the same file. I handed the idea to Claude Code, and it wrote all of the Blood, about 300 lines.&lt;&#x2F;p&gt;
+&lt;p&gt;The useful part was what went wrong. An early build compiled without complaint, but an opaque background panel sat over the numbers and made them almost invisible. Only looking at still frames caught that. Bloodshot&#x27;s frame checker flagged a different mistake, listing 2,908 findings, nearly all because the glowing text was drawn twice. It lists zero now.&lt;&#x2F;p&gt;
+&lt;p&gt;Bloodshot pins its own compiler, 0.0.23, which is not the version used in the rest of this post. The &lt;a href=&quot;https:&#x2F;&#x2F;github.com&#x2F;nooscraft&#x2F;cipherfall&quot;&gt;source and build steps&lt;&#x2F;a&gt; are on GitHub.&lt;&#x2F;p&gt;
+&lt;h2 id=&quot;would-i-run-it-in-production&quot;&gt;Would I run it in production?&lt;&#x2F;h2&gt;
+&lt;p&gt;No, and &lt;a href=&quot;https:&#x2F;&#x2F;github.com&#x2F;anomalyco&#x2F;blood&#x2F;blob&#x2F;v0.0.28&#x2F;README.md&quot;&gt;the README&lt;&#x2F;a&gt; agrees: &quot;Blood is early pre-alpha and will change a lot, with no backward compatibility before 1.0.&quot;&lt;&#x2F;p&gt;
+&lt;p&gt;Cryptography and TLS are unaudited. The project suggests terminating TLS in front of Blood, with nginx or Caddy.&lt;&#x2F;p&gt;
+&lt;p&gt;Ten releases came out in a little over a week. &lt;a href=&quot;https:&#x2F;&#x2F;github.com&#x2F;anomalyco&#x2F;blood&#x2F;blob&#x2F;v0.0.28&#x2F;releases&#x2F;v0.0.27.md&quot;&gt;The notes for 0.0.27&lt;&#x2F;a&gt; list 41 removed and 297 changed public items.&lt;&#x2F;p&gt;
+&lt;p&gt;Where I would use it now: internal tools I can throw away, and effect system experiments. Pin the exact version and expect to rewrite.&lt;&#x2F;p&gt;
+&lt;h2 id=&quot;what-i-am-watching&quot;&gt;What I am watching&lt;&#x2F;h2&gt;
+&lt;p&gt;Will issue 917 be fixed by refusing the call or by changing evaluation? That says how the team thinks about inference. Will signatures get a way to pin what a &lt;code&gt;mut&lt;&#x2F;code&gt; parameter may change, before a package ecosystem depends on not having it?&lt;&#x2F;p&gt;
+&lt;p&gt;Whether or not Blood sticks around, effects in the signature feels too useful to stay put, and I expect it to turn up elsewhere. Part of me hopes it makes it, if only for the name.&lt;&#x2F;p&gt;
+</content>
+        
+    </entry>
+</feed>
